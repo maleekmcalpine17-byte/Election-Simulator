@@ -36,6 +36,8 @@ button{background:var(--l);color:var(--t);border:0;border-radius:6px;padding:6px
 .bk{height:6px;background:#26324a;border-radius:3px}.bk i{display:block;height:100%;background:var(--g);border-radius:3px}
 #msg{padding:24px;color:var(--m)}
 .hint{font-size:11px;color:var(--m);margin-top:6px;line-height:1.4}
+#wbcard .g2{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}#wbcard input[type=file]{width:100%;color:var(--m);font-size:11px;padding:3px 0}
+#wbcard .sub{margin:12px 0 4px}#wbview{margin-top:12px}#wbview svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;box-shadow:0 1px 6px #0008}
 </style></head><body>
 <header><h1>Election Simulator</h1><small>Elections 2000–2028 · House, Senate classes &amp; governor cycles · incumbent approval · partisan lean · party ID · campaign quality · national environment · turnout · demographics · national or single-state mode</small></header>
 <main>
@@ -84,9 +86,28 @@ button{background:var(--l);color:var(--t);border:0;border-radius:6px;padding:6px
   <div class="tabs" id="modes"></div>
   <div class="row"><span>View</span><select id="lv"><option value="states">States</option><option value="counties">Counties</option></select><span>Compare with</span><select id="cmp"></select><span>Colors</span><select id="pal" title="Wikipedia palettes: the presidential palette for President, the down-ballot palette for Senate, Governor and House. Applies to the Vote margin and Flips views."><option value="std">Standard</option><option value="wiki">Wikipedia</option></select>
    <label><input type="checkbox" id="arr"> Shift arrows (blue ← D shift, red → R shift)</label><div id="leg"></div><span id="legt"></span></div>
-  <div class="mbar"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zreset">Reset map</button><button id="pngb" title="Download the map as a PNG">Save map image</button></div>
+  <div class="mbar"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zreset">Reset map</button><button id="pngb" title="Download the map as a PNG">Save map image</button><button id="wbopen" title="Build a Wikipedia-style election infobox you can download">Wikipedia infobox</button></div>
   <svg id="map" viewBox="0 0 975 610"><g id="zz"><g id="z"></g><g id="zs"></g></g></svg><div id="msg">Loading…</div><div id="binleg"></div>
  </div>
+ <div class="card" id="wbcard" style="display:none"><h2>Wikipedia infobox <button id="wbclose" style="float:right;padding:1px 8px" title="Close">×</button></h2>
+  <div class="hint" style="margin:0 0 6px">Builds an election infobox in Wikipedia’s style for what the map is showing: the selected state, or the whole country. Results, vote totals, county or state map and legend come from the simulation. Leave a field empty to use the automatic value.</div>
+  <div class="sub">Candidates</div>
+  <div class="g2"><label>Democratic nominee<input type="text" id="wbnD"></label><label>Republican nominee<input type="text" id="wbnR"></label>
+   <label>Party label<input type="text" id="wbpD" placeholder="Democratic"></label><label>Party label<input type="text" id="wbpR" placeholder="Republican"></label>
+   <label>Photo<input type="file" id="wbfD" accept="image/*"></label><label>Photo<input type="file" id="wbfR" accept="image/*"></label>
+   <label>…or paste an image address<input type="text" id="wbuD" placeholder="https://…/photo.jpg"></label><label>…or paste an image address<input type="text" id="wbuR" placeholder="https://…/photo.jpg"></label>
+   <label>Home state (optional)<input type="text" id="wbhD"></label><label>Home state (optional)<input type="text" id="wbhR"></label>
+   <label>Running mate (optional)<input type="text" id="wbmD"></label><label>Running mate (optional)<input type="text" id="wbmR"></label></div>
+  <div class="hint" id="wbunote" style="margin:2px 0 0"></div>
+  <div class="sub">Header and layout</div>
+  <div class="g2"><label>Election date<input type="text" id="wbdate"></label><label>Title<input type="text" id="wbtitle"></label>
+   <label>Previous election (year)<input type="text" id="wbpv"></label><label>Next election (year)<input type="text" id="wbnx"></label>
+   <label>Candidate order<select id="wbord"><option value="win">Winner first</option><option value="dem">Democrat first</option></select></label>
+   <label>Map<select id="wbmap"><option value="auto">Automatic</option><option value="counties">Counties</option><option value="states">States</option><option value="none">No map</option></select></label></div>
+  <div class="row" style="margin:8px 0 6px"><label><input type="checkbox" id="wbtt"> Title bar at the top</label></div>
+  <div class="row" style="margin:8px 0 0"><button id="wbpng">Download PNG</button><button id="wbsvg">Download SVG</button><button id="wbrf">Refresh preview</button></div>
+  <div class="hint">Wikipedia’s own photos can’t be pulled in automatically, so upload one per candidate (otherwise a grey placeholder is used). The preview and downloads always use Wikipedia’s colors, whichever palette the map is set to. Move the sliders, then press Refresh if the preview looks out of date.</div>
+  <div id="wbview"></div></div>
  <div class="card"><h2>Who turned out · <span id="dgeo"></span></h2><div class="sub" style="margin:0 0 8px">By race &amp; ethnicity</div><div class="cards" id="dcards"></div><table id="dtab"></table><div class="sub" style="margin:16px 0 8px">By community type</div><div class="cards" id="dcardsT"></div><table id="dtabT"></table><div class="sub" style="margin:16px 0 8px">By party identification</div><div class="cards" id="dcardsP"></div><table id="dtabP"></table><div class="sub" style="margin:16px 0 8px">By age</div><table id="dtabA"></table><div class="sub" style="margin:16px 0 8px">By education</div><table id="dtabE"></table><small id="dnote" style="color:var(--m)"></small></div>
 </div>
 <div>
@@ -769,7 +790,7 @@ function demoStatus(){const v=[...C.values()],n=v.length,ns=v.filter(c=>c.s).len
  if(!ALL.size){el.style.color='#ec6b7e';el.textContent='⚠ County data didn’t load (blocked here), so this uses built-in approximate state race mixes. Group shifts now differ by state, but not by county or community type. Open the page from GitHub Pages or a local server for full county demographics.';return}
  el.style.color=bad?'#ec6b7e':'';
  el.textContent=bad?`⚠ Demographics missing for ${n-Math.min(ns,nt)} of ${n} ${u} (race ${ns}, community type ${nt}). Those use the national mix, so group shifts move them all the same. County-level swings need data/counties.json or access to api.census.gov.`:`Demographics loaded for ${Math.min(ns,nt)} of ${n} ${u}: group shifts scale with each place’s own mix.`}
-function upd(){if(!C.size)return;calc();paint();panels();refreshSA();refreshCA();demoStatus();refreshAP();refreshRG();
+function upd(){if(!C.size)return;calc();paint();panels();refreshSA();refreshCA();demoStatus();refreshAP();refreshRG();wbSched();
  const o=ST[SEL];$('sinfo').innerHTML=o?`<b>${SEL}</b> · ${SCOPE==='state'||OFFK!=='pres'?'':(EV[SEL]||'')+' EV · '}${fmt(o.m)} (${esc(BASEL)}${SV[BASEY]?' saved':' actual'} ${fmt(o.b)})`:'Pick a state or click a county to zoom in.'}
 function selState(){
  $('sadj').innerHTML='';if(SEL&&SCOPE==='national')$('sadj').append(sl('State adjustment (− R / + D pts)',-20,20,.5,S.st[SEL]||0,v=>S.st[SEL]=v),stateExtras());
@@ -1086,5 +1107,137 @@ $('rgp').innerHTML=Object.keys(RGP).map(k=>`<option>${esc(k)}</option>`).join(''
 $('rgpa').onclick=()=>{const q=RGP[$('rgp').value];if(!q)return;for(const o of OFFS){OS[o].rg={};for(const id in q)OS[o].rg[id]={m:q[id][0],to:q[id][1]}}buildRG();upd()};
 $('rgx').onclick=()=>{for(const o of OFFS)OS[o].rg={};buildRG();upd()};
 $('evsplit').onchange=()=>C.size&&upd();
+// ===== Wikipedia-style election infobox (live preview + PNG / SVG download) =====
+const WB={ph:{D:null,R:null}};let WBD=null,WBT=null;
+const WBFN='Arial, Helvetica, sans-serif',
+ wbX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),
+ wbN=n=>Math.round(n).toLocaleString('en-US'),
+ wbV=(id,d)=>{const e=$(id);return(e&&String(e.value).trim())||d||''},
+ wbCx=document.createElement('canvas').getContext('2d'),
+ wbTW=(t,px,b)=>{wbCx.font=(b?'bold ':'')+px+'px '+WBFN;return wbCx.measureText(t).width},
+ wbFit=(t,px,b,mw)=>{while(px>8&&wbTW(t,px,b)>mw)px-=.5;return px},
+ WBBL=['<30%','30–40%','40–50%','50–60%','60–70%','70–80%','80–90%','>90%'];
+function wbYear(){const sv=SV[BASEY];return simYear()||(sv&&sv.yr)||(+BASEY)||2024}
+function wbDay(y){const dw=new Date(Date.UTC(y,10,1)).getUTCDay();return'November '+(1+(8-dw)%7+1)+', '+y}
+function wbTitle(y){const s=SEL;
+ if(OFFK==='pres')return y+' United States presidential election';
+ if(OFFK==='gov')return s?y+' '+s+' gubernatorial election':y+' United States gubernatorial elections';
+ if(OFFK==='sen')return s?y+' United States Senate election in '+s:y+' United States Senate elections';
+ return s?y+' United States House of Representatives elections in '+s:y+' United States House of Representatives elections'}
+function wbPaths(){if(WBD)return WBD;WBD={c:{},s:{},mesh:''};
+ paths.each(function(d){WBD.c[d.id]=this.getAttribute('d')});sp.each(function(d){WBD.s[d.id]=this.getAttribute('d')});
+ WBD.mesh=d3.select('#mesh').attr('d')||'';return WBD}
+// the map part of the infobox, colored with Wikipedia's palettes whatever palette the page is showing
+function wbMap(Y,W){
+ const mo=wbV('wbmap','auto');if(mo==='none'||!geo||!sf)return null;
+ let lvl=mo==='auto'?((SEL||LEVEL==='counties')?'counties':'states'):mo;if(lvl==='counties'&&!COUNTYOK)lvl='states';
+ const D=wbPaths(),pr=OFFK==='pres',PD=pr?WP.pD:WP.dD,PR=pr?WP.pR:WP.dR,bins={D:new Set(),R:new Set()},
+  rec=lvl==='counties'?d=>C.get(d.id):d=>{const o=ST[SN[d.id]];return o&&o.v?{pdS:o.d/o.v,prS:o.r/o.v,m:o.m,act:o.act}:null},
+  feats=(lvl==='counties'?geo:sf).filter(d=>!SEL||SN[String(d.id).slice(0,2)]===SEL);
+ let p='';
+ for(const d of feats){const dd=lvl==='counties'?D.c[d.id]:D.s[d.id];if(!dd)continue;const r=rec(d);let f='#D3D3D3';
+  if(r&&r.act!==false&&isFinite(r.pdS)){const dm=r.m>=0,i=sb((dm?r.pdS:r.prS)*100);f=(dm?PD:PR)[i];bins[dm?'D':'R'].add(i)}
+  p+='<path d="'+dd+'" fill="'+f+'"/>'}
+ const bf=SEL?sf.filter(f=>f.properties.name===SEL):sf;let a=1e9,b=1e9,c=-1e9,e=-1e9;
+ for(const f of bf){const q=pth.bounds(f);a=Math.min(a,q[0][0]);b=Math.min(b,q[0][1]);c=Math.max(c,q[1][0]);e=Math.max(e,q[1][1])}
+ if(!(c>a&&e>b))return null;
+ const pad=Math.max(c-a,e-b)*.015;a-=pad;b-=pad;c+=pad;e+=pad;
+ const bw=c-a,bh=e-b,sc=Math.min((W-16)/bw,300/bh),w=bw*sc,h=bh*sc,lw=(lvl==='counties'?.5:.9)/sc;
+ let s='<svg x="'+(W-w)/2+'" y="'+Y+'" width="'+w+'" height="'+h+'" viewBox="'+a+' '+b+' '+bw+' '+bh+'"><g stroke="#fff" stroke-width="'+lw+'" stroke-linejoin="round">'+p+'</g>';
+ if(lvl==='counties'&&!SEL&&D.mesh)s+='<path d="'+D.mesh+'" fill="none" stroke="#6b6b6b" stroke-width="'+.8/sc+'" stroke-linejoin="round"/>';
+ return{s:s+'</svg>',h,lvl,bins,PD,PR}}
+function wbBuild(){
+ const g=ST[SEL||'US'];
+ if(!g||!g.v)return{err:'Nothing to show yet: wait for the data to finish loading.'};
+ if(OFFK!=='pres'&&SEL&&g.act===false)return{err:'There is no '+wbX(ON[OFFK].toLowerCase())+' race in '+wbX(SEL)+' in this cycle, so there is no infobox to build.'};
+ const y=wbYear(),stp={pres:4,gov:4,sen:6,house:2}[OFFK]||4,W=352,dw=g.d>g.r,house=OFFK==='house',INK='#202122',LINK='#0645ad',
+  cs=[{k:'D',name:wbV('wbnD',$('dn').value||'Democrat'),party:wbV('wbpD','Democratic'),col:'#3333FF',v:g.d,home:wbV('wbhD'),mate:wbV('wbmD')},
+      {k:'R',name:wbV('wbnR',$('rn').value||'Republican'),party:wbV('wbpR','Republican'),col:'#E81B23',v:g.r,home:wbV('wbhR'),mate:wbV('wbmR')}];
+ cs.forEach(c=>{c.pct=c.v/g.v*100;c.win=(c.k==='D')===dw});
+ if(wbV('wbord','win')==='win'&&!dw)cs.reverse();
+ const LX=104,PW=121,GAP=2,cx=i=>LX+i*(PW+GAP)+PW/2,title=wbV('wbtitle',wbTitle(y));
+ let defs='',b='',Y=0;
+ if($('wbtt').checked){const px=wbFit(title,15,true,W-16);
+  b+='<rect x=".5" y=".5" width="'+(W-1)+'" height="34" fill="#cedff2"/><text x="'+W/2+'" y="22" text-anchor="middle" font-size="'+px+'" font-weight="bold" fill="'+INK+'">'+wbX(title)+'</text><line x1=".5" x2="'+(W-.5)+'" y1="34" y2="34" stroke="#a2a9b1"/>';Y=34}
+ const pv=wbV('wbpv',String(y-stp)),nx=wbV('wbnx',String(y+stp)),dt=wbV('wbdate',wbDay(y));
+ b+='<text x="8" y="'+(Y+19)+'" font-size="13" fill="'+INK+'">← <tspan fill="'+LINK+'">'+wbX(pv)+'</tspan></text>'+
+  '<text x="'+W/2+'" y="'+(Y+19)+'" text-anchor="middle" font-size="13" font-weight="bold" fill="'+INK+'">'+wbX(dt)+'</text>'+
+  '<text x="'+(W-8)+'" y="'+(Y+19)+'" text-anchor="end" font-size="13" fill="'+INK+'"><tspan fill="'+LINK+'">'+wbX(nx)+'</tspan> →</text>';
+ Y+=30;
+ if(!house){cs.forEach((c,i)=>{const x=LX+i*(PW+GAP),id='wbc'+i,ph=WB.ph[c.k];
+  defs+='<clipPath id="'+id+'"><rect x="'+x+'" y="'+Y+'" width="'+PW+'" height="150"/></clipPath>';
+  b+='<rect x="'+x+'" y="'+Y+'" width="'+PW+'" height="150" fill="#dfe3e8"/>'+(ph?
+   '<image xlink:href="'+ph+'" x="'+x+'" y="'+Y+'" width="'+PW+'" height="150" preserveAspectRatio="xMidYMin slice" clip-path="url(#'+id+')"/>':
+   '<g clip-path="url(#'+id+')" fill="#a2a9b1"><circle cx="'+(x+PW/2)+'" cy="'+(Y+58)+'" r="28"/><ellipse cx="'+(x+PW/2)+'" cy="'+(Y+150)+'" rx="52" ry="58"/></g>')});Y+=150}
+ const bh0=house?6:4;
+ cs.forEach((c,i)=>{b+='<rect x="'+(LX+i*(PW+GAP))+'" y="'+Y+'" width="'+PW+'" height="'+bh0+'" fill="'+c.col+'"/>'});Y+=bh0+4;
+ const rows=[];
+ if(!house)rows.push(['Nominee',cs.map(c=>({t:c.name,l:1,b:c.win}))]);
+ rows.push(['Party',cs.map(c=>({t:c.party,l:1,b:house&&c.win}))]);
+ if(cs.some(c=>c.home))rows.push(['Home state',cs.map(c=>({t:c.home||'—',l:1}))]);
+ if(cs.some(c=>c.mate))rows.push(['Running mate',cs.map(c=>({t:c.mate||'—',l:1}))]);
+ if(OFFK==='pres'&&!SEL){const e={D:0,R:0},n={D:0,R:0},dc={D:false,R:false};
+  for(const u of evUnits())e[u.m>0?'D':'R']+=u.e;
+  for(const s in ST){if(s==='US')continue;const k=ST[s].m>0?'D':'R';if(s==='District of Columbia')dc[k]=true;else n[k]++}
+  rows.push(['Electoral vote',cs.map(c=>({t:String(e[c.k]),b:c.win}))],['States carried',cs.map(c=>({t:n[c.k]+(dc[c.k]?' + DC':''),b:c.win}))])}
+ else if(OFFK==='pres'&&SEL&&EV[SEL])rows.push(['Electoral vote',cs.map(c=>({t:c.win?String(EV[SEL]):'0',b:c.win}))]);
+ rows.push(['Popular vote',cs.map(c=>({t:wbN(c.v),b:c.win}))],['Percentage',cs.map(c=>({t:c.pct.toFixed(2)+'%',b:c.win}))]);
+ for(const[lab,cells]of rows){
+  b+='<text x="8" y="'+(Y+18)+'" font-size="'+wbFit(lab,13,true,92)+'" font-weight="bold" fill="'+INK+'">'+wbX(lab)+'</text>';
+  cells.forEach((c,i)=>{b+='<text x="'+cx(i)+'" y="'+(Y+18)+'" text-anchor="middle" font-size="'+wbFit(c.t,13,!!c.b,PW-4)+'"'+(c.b?' font-weight="bold"':'')+' fill="'+(c.l?LINK:INK)+'">'+wbX(c.t)+'</text>'});
+  Y+=26}
+ Y+=6;
+ const mp=wbMap(Y+12,W);
+ if(mp){
+  b+='<line x1="4" x2="'+(W-4)+'" y1="'+Y+'" y2="'+Y+'" stroke="#a2a9b1"/>';Y+=12;
+  b+=mp.s;Y+=mp.h+10;
+  const cap=mp.lvl==='counties'?'County results':'State results',tw=wbTW(cap,12.5),x0=(W-(16+tw))/2;
+  b+='<circle cx="'+(x0+5)+'" cy="'+(Y+7)+'" r="5.5" fill="#fff" stroke="#a2a9b1"/><circle cx="'+(x0+5)+'" cy="'+(Y+7)+'" r="3" fill="#36c"/><text x="'+(x0+16)+'" y="'+(Y+12)+'" font-size="12.5" fill="'+INK+'">'+cap+'</text>';
+  Y+=26;
+  const sur=n=>{const w=n.trim().split(/\s+/);return w[w.length-1]},labs=cs.map(c=>sur(c.name)+':'),
+   lw=Math.max(...labs.map(t=>wbTW(t,12,true))),sx=8+lw+8;
+  cs.forEach((c,i)=>{const set=mp.bins[c.k];if(!set.size)return;
+   const pal=c.k==='D'?mp.PD:mp.PR,lo=Math.min(2,Math.min(...set)),hi=Math.max(...set);
+   b+='<text x="8" y="'+(Y+12)+'" font-size="12" font-weight="bold" fill="'+INK+'">'+wbX(labs[i])+'</text>';
+   let X=sx,yy=Y;
+   for(let k=lo;k<=hi;k++){const t=WBBL[k],iw=16+wbTW(t,11)+14;if(X+iw>W-6&&X>sx){X=sx;yy+=20}
+    b+='<rect x="'+X+'" y="'+(yy+2)+'" width="12" height="12" fill="'+pal[k]+'" stroke="#aaa" stroke-width=".5"/><text x="'+(X+16)+'" y="'+(yy+12)+'" font-size="11" fill="'+INK+'">'+wbX(t)+'</text>';X+=iw}
+   Y=yy+24})}
+ const H=Math.ceil(Y+6);
+ return{W,H,title,
+  svg:'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+WBFN+'"><defs>'+defs+'</defs><rect x=".5" y=".5" width="'+(W-1)+'" height="'+(H-1)+'" fill="#f8f9fa" stroke="#a2a9b1"/>'+b+'</svg>'}}
+function wbRefresh(){const el=$('wbview');if(!el||$('wbcard').style.display==='none')return;
+ const y=wbYear(),stp={pres:4,gov:4,sen:6,house:2}[OFFK]||4;
+ $('wbnD').placeholder=$('dn').value||'Democrat';$('wbnR').placeholder=$('rn').value||'Republican';
+ $('wbdate').placeholder=wbDay(y);$('wbtitle').placeholder=wbTitle(y);$('wbpv').placeholder=y-stp;$('wbnx').placeholder=y+stp;
+ const o=wbBuild();el.innerHTML=o.err?'<div class="hint">'+o.err+'</div>':o.svg}
+function wbSched(){if(!$('wbcard')||$('wbcard').style.display==='none')return;clearTimeout(WBT);WBT=setTimeout(wbRefresh,300)}
+function wbSave(bl,ext,name){const a=document.createElement('a');a.href=URL.createObjectURL(bl);
+ a.download=(String(name).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'election')+'-infobox'+ext;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$('wbopen').onclick=()=>{const c=$('wbcard');c.style.display='';wbRefresh();c.scrollIntoView({behavior:'smooth',block:'start'})};
+$('wbclose').onclick=()=>{$('wbcard').style.display='none'};
+$('wbrf').onclick=wbRefresh;
+$('wbsvg').onclick=()=>{const o=wbBuild();if(o.err){wbRefresh();return}wbSave(new Blob([o.svg],{type:'image/svg+xml;charset=utf-8'}),'.svg',o.title)};
+$('wbpng').onclick=()=>{const o=wbBuild();if(o.err){wbRefresh();return}
+ const k=3,u=URL.createObjectURL(new Blob([o.svg],{type:'image/svg+xml;charset=utf-8'})),im=new Image();
+ im.onload=()=>{const c=document.createElement('canvas');c.width=o.W*k;c.height=o.H*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(bl=>wbSave(bl,'.png',o.title),'image/png')};
+ im.onerror=()=>{URL.revokeObjectURL(u);alert('This browser could not turn the infobox into a PNG. Use Download SVG instead.')};im.src=u};
+document.querySelectorAll('#wbcard input[type=text],#wbcard select,#wbcard input[type=checkbox]').forEach(e=>{e.oninput=e.onchange=wbSched});
+function wbSetPhoto(k,im){const s=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+ WB.ph[k]=c.toDataURL('image/jpeg',.88)}
+const WBFAIL='Couldn’t load that image. Paste a direct link to the picture itself (it usually ends in .jpg or .png, e.g. from Wikimedia Commons) and the site has to allow other pages to use it. Otherwise save the image and use Choose file.';
+function wbLoadURL(k){const u=wbV('wbu'+k),n=$('wbunote');
+ if(!u){WB.ph[k]=null;n.textContent='';wbRefresh();return}
+ if(!/^https?:\/\//i.test(u)){n.textContent='Paste a full image address starting with http:// or https://';return}
+ const im=new Image();im.crossOrigin='anonymous';
+ im.onload=()=>{try{wbSetPhoto(k,im);$('wbf'+k).value='';n.textContent=''}catch(e){WB.ph[k]=null;n.textContent=WBFAIL}wbRefresh()};
+ im.onerror=()=>{WB.ph[k]=null;n.textContent=WBFAIL;wbRefresh()};im.src=u}
+['D','R'].forEach(k=>{const f=$('wbf'+k),u=$('wbu'+k);let t;
+ u.oninput=()=>{clearTimeout(t);t=setTimeout(()=>wbLoadURL(k),600)};u.onchange=()=>{clearTimeout(t);wbLoadURL(k)};
+ f.onchange=()=>{const file=f.files[0];u.value='';$('wbunote').textContent='';if(!file){WB.ph[k]=null;wbRefresh();return}
+  const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{wbSetPhoto(k,im);wbRefresh()};im.src=fr.result};fr.readAsDataURL(file)}});
 build();main().catch(e=>{console.error(e);$('msg').style.display='';$('msg').textContent='Error: '+e.message});
 </script></body></html>
